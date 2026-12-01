@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>DevDiccio & Prompt Builder v2.0.0</title>
+
+    <!-- Configuración PWA con rutas relativas limpias -->
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg">
+    <link rel="apple-touch-icon" href="./icon.svg">
+    <meta name="theme-color" content="#121214">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="DevDiccio">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        html {
+            width: 100%;
+            max-width: 100%;
+            min-height: 100vh;
+            min-height: 100dvh;
+            box-sizing: border-box;
+            overflow-x: hidden;
+            overflow-x: clip;
+        }
+        *, *::before, *::after {
+            box-sizing: inherit;
+        }
+        body {
+            width: 100%;
+            max-width: 100%;
+            min-height: 100vh;
+            min-height: 100dvh;
+            margin: 0;
+            padding-left: env(safe-area-inset-left, 0px);
+            padding-right: env(safe-area-inset-right, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            background-color: #121214;
+            color: #e2e8f0;
+        }
+        .bg-book-surface { background-color: #1a1a1e; }
+        .bg-book-page { background-color: #222227; }
+        .bg-book-inset { background-color: #16161a; }
+        .border-book { border-color: #34343c; }
+
+        /* Animación Flashcards */
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+
+        /* Navegación horizontal limpia */
+        .nav-scroll::-webkit-scrollbar { height: 4px; }
+        .nav-scroll::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 4px; }
+
+        /* Adaptación modo horizontal (Landscape) */
+        @media (orientation: landscape) and (max-height: 540px) {
+            header { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+            main { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+            #flashcard { height: 12.5rem; }
+        }
+    </style>
+</head>
+<body class="font-sans flex flex-col antialiased">
+
+    <!-- CABECERA STICKY ESTILO LIBRO -->
+    <header class="sticky top-0 z-30 bg-book-surface/95 backdrop-blur border-b border-book px-4 py-3 shadow-sm">
+        <div class="max-w-6xl mx-auto flex flex-col lg:flex-row justify-between items-center gap-3">
+            <div class="w-full lg:w-auto flex justify-between items-center gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">DevDiccio</h1>
+                            <span class="text-[11px] px-2 py-0.5 rounded bg-zinc-800/90 border border-book text-gray-400 font-mono">v2.0.0</span>
+                        </div>
+                        <p class="text-xs text-gray-400 hidden sm:block">Manual interactivo de arquitectura PWA, Firebase y APIs</p>
+                    </div>
+                </div>
+
+                <!-- Indicador de progreso + Ayuda móvil -->
+                <div class="flex items-center gap-2">
+                    <div class="px-2.5 py-1 rounded-lg bg-book-inset border border-book text-xs font-mono flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span id="global-progress-badge" class="text-gray-200 font-semibold">0/12 Dominados</span>
+                    </div>
+                    <button onclick="openTutorialModal()" title="Guía del libro" class="lg:hidden w-8 h-8 rounded-lg bg-zinc-800 border border-book text-amber-400 font-bold text-sm flex items-center justify-center hover:bg-zinc-700 transition cursor-pointer">
+                        ?
+                    </button>
+                </div>
+            </div>
+
+            <!-- ÍNDICE DE 4 CAPÍTULOS -->
+            <div class="w-full lg:w-auto flex items-center gap-2">
+                <nav class="nav-scroll flex-1 flex overflow-x-auto gap-1.5 bg-book-inset p-1.5 rounded-xl border border-book">
+                    <button onclick="switchChapter('cap1')" id="btn-cap1" class="whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition bg-amber-600 text-white cursor-pointer">
+                        1. Los Cimientos
+                    </button>
+                    <button onclick="switchChapter('cap2')" id="btn-cap2" class="whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-gray-400 hover:text-white cursor-pointer">
+                        2. Glosario y Piezas
+                    </button>
+                    <button onclick="switchChapter('cap3')" id="btn-cap3" class="whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-gray-400 hover:text-white cursor-pointer">
+                        3. El Taller
+                    </button>
+                    <button onclick="switchChapter('cap4')" id="btn-cap4" class="whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-gray-400 hover:text-white cursor-pointer">
+                        4. Examen y Cuaderno
+                    </button>
+                </nav>
+                <button onclick="openTutorialModal()" title="Guía del libro" class="hidden lg:flex w-9 h-9 shrink-0 rounded-xl bg-zinc-800 border border-book text-amber-400 font-bold text-sm items-center justify-center hover:bg-zinc-700 transition cursor-pointer">
+                    ?
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6">
+
+        <!-- ================================================================ -->
+        <!-- CAPÍTULO 1: LOS CIMIENTOS (TEORÍA VISUAL POR NIVELES + ANATOMÍA) -->
+        <!-- ================================================================ -->
+        <section id="chapter-cap1" class="space-y-6">
+            <!-- Cabecera del Capítulo -->
+            <div class="bg-book-page border border-book rounded-2xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <div class="text-xs font-mono uppercase tracking-wider text-amber-400">Capítulo 1 · Teoría Visual</div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-white mt-0.5">Los Cimientos de una Aplicación</h2>
+                    <p class="text-xs sm:text-sm text-gray-400 mt-1">
+                        Avanza paso a paso por los 3 niveles de aprendizaje o explora la radiografía completa de un archivo.
+                    </p>
+                </div>
+
+                <!-- Sub-vista: Lecciones vs Radiografía -->
+                <div class="flex bg-book-inset p-1 rounded-xl border border-book shrink-0">
+                    <button onclick="switchCap1Mode('lecciones')" id="subbtn-lecciones" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 text-white transition cursor-pointer">
+                        📖 Lecciones (12)
+                    </button>
+                    <button onclick="switchCap1Mode('anatomia')" id="subbtn-anatomia" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition cursor-pointer">
+                        🦴 Radiografía del Código
+                    </button>
+                </div>
+            </div>
+
+            <!-- VISTA 1A: LECCIONES POR NIVELES -->
+            <div id="cap1-lecciones" class="space-y-5">
+                <!-- Selector de Nivel -->
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="filterLevel('todos', this)" class="level-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-pointer">
+                        Todos los niveles (12)
+                    </button>
+                    <button onclick="filterLevel(1, this)" class="level-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-book-surface text-gray-400 border border-book hover:text-white cursor-pointer">
+                        🟢 Nivel 1 · Básico (Lo Visual)
+                    </button>
+                    <button onclick="filterLevel(2, this)" class="level-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-book-surface text-gray-400 border border-book hover:text-white cursor-pointer">
+                        🔵 Nivel 2 · Intermedio (PWA Offline)
+                    </button>
+                    <button onclick="filterLevel(3, this)" class="level-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-book-surface text-gray-400 border border-book hover:text-white cursor-pointer">
+                        🟣 Nivel 3 · Avanzado (Nube y APIs)
+                    </button>
+                </div>
+
+                <!-- Layout Libro: Índice lateral + Página de lectura -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- Índice de Lecciones -->
+                    <div id="lessons-index" class="lg:col-span-4 space-y-2 max-h-[540px] overflow-y-auto pr-1"></div>
+
+                    <!-- Página de Lectura Limpia -->
+                    <article id="lesson-reader" class="lg:col-span-8 bg-book-page border border-book rounded-2xl p-6 sm:p-8 space-y-6 shadow-md"></article>
+                </div>
+            </div>
+
+            <!-- VISTA 1B: RADIOGRAFÍA DEL CÓDIGO -->
+            <div id="cap1-anatomia" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-7 bg-book-inset border border-book rounded-2xl p-5 overflow-x-auto font-mono text-xs sm:text-sm">
+                    <div class="text-xs text-gray-500 mb-3 border-b border-book pb-2">// Toca cada zona coloreada para leer qué hace en el libro</div>
+                    <pre class="text-gray-300 leading-relaxed">
+&lt;!DOCTYPE html&gt;
+&lt;html lang="es"&gt;
+&lt;head&gt;
+  <span class="bg-blue-500/10 text-blue-300 cursor-pointer p-1.5 rounded-lg hover:bg-blue-500/20 block my-1.5" onclick="showAnatomy('manifest')">&lt;link rel="manifest" href="./manifest.json"&gt; <span class="text-xs text-gray-500">// Nivel 2: Identidad PWA</span></span>
+  <span class="bg-emerald-500/10 text-emerald-300 cursor-pointer p-1.5 rounded-lg hover:bg-emerald-500/20 block my-1.5" onclick="showAnatomy('css')">&lt;script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"&gt;&lt;/script&gt; <span class="text-xs text-gray-500">// Nivel 1: Diseño CSS</span></span>&lt;/head&gt;
+&lt;body class="bg-zinc-900 text-white"&gt;
+
+  <span class="bg-emerald-500/10 text-emerald-300 cursor-pointer p-1.5 rounded-lg hover:bg-emerald-500/20 block my-1.5" onclick="showAnatomy('html')">&lt;main id="app"&gt;
+    &lt;h1&gt;Registro de Turno&lt;/h1&gt;
+    &lt;button id="btn-guardar"&gt;Guardar&lt;/button&gt;
+  &lt;/main&gt; <span class="text-xs text-gray-500">// Nivel 1: Estructura HTML</span></span>
+  &lt;script type="module"&gt;
+    <span class="bg-purple-500/10 text-purple-300 cursor-pointer p-1.5 rounded-lg hover:bg-purple-500/20 block my-1.5" onclick="showAnatomy('firebase')">import { initializeApp } from ".../firebase-app.js";
+const firebaseConfig = { apiKey: "AIza...", projectId: "mi-app" }; <span class="text-xs text-gray-500">// Nivel 3: Firebase + Cloud</span></span>
+    <span class="bg-amber-500/10 text-amber-300 cursor-pointer p-1.5 rounded-lg hover:bg-amber-500/20 block my-1.5" onclick="showAnatomy('flujo')">document.getElementById('btn-guardar').addEventListener('click', async () => {
+       await guardarEnIndexedDB(dato); // Nivel 2: Caja fuerte local
+       await subirAFirebase(dato);     // Nivel 3: Copia en la nube
+    }); <span class="text-xs text-gray-500">// Niveles 1, 2 y 3 trabajando juntos</span></span>
+    <span class="bg-blue-500/10 text-blue-300 cursor-pointer p-1.5 rounded-lg hover:bg-blue-500/20 block my-1.5" onclick="showAnatomy('sw')">if ('serviceWorker' in navigator) {
+       navigator.serviceWorker.register('./sw.js');
+    } <span class="text-xs text-gray-500">// Nivel 2: Motor sin internet</span></span>  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre>
+                </div>
+                <div class="lg:col-span-5">
+                    <div id="anatomy-info" class="bg-book-page border border-book rounded-2xl p-6 shadow-md h-full flex flex-col justify-center">
+                        <h3 class="text-lg font-bold text-white mb-2 flex items-center gap-2">
+                            <span class="text-amber-400">🔍</span> Radiografía de una App Real
+                        </h3>
+                        <p class="text-gray-300 text-sm leading-relaxed">
+                            Pulsa cualquier línea resaltada a la izquierda para entender cómo se ensamblan los <strong>3 niveles</strong> dentro de un mismo archivo <code class="text-amber-300">index.html</code>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- CAPÍTULO 2: GLOSARIO Y PIEZAS (DICCIONARIO + SNIPPETS UNIDOS)    -->
+        <!-- ================================================================ -->
+        <section id="chapter-cap2" class="hidden space-y-6">
+            <div class="bg-book-page border border-book rounded-2xl p-5 space-y-4">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                        <div class="text-xs font-mono uppercase tracking-wider text-sky-400">Capítulo 2 · Consulta Rápida</div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-white mt-0.5">Glosario y Piezas Reutilizables</h2>
+                        <p class="text-xs sm:text-sm text-gray-400 mt-1">
+                            Cada concepto explica qué significa en palabras sencillas e incluye su pieza de código lista para copiar.
+                        </p>
+                    </div>
+                    <div class="w-full md:w-72">
+                        <input type="text" id="search-bar" oninput="filterGlossary()" placeholder="Buscar término (ej: IndexedDB, Rules, JSON...)" class="w-full px-4 py-2.5 rounded-xl bg-book-inset border border-book text-white focus:outline-none focus:border-amber-500 text-sm">
+                    </div>
+                </div>
+
+                <!-- Filtros por Nivel -->
+                <div class="flex flex-wrap gap-2" id="glossary-filters">
+                    <button onclick="filterGlossaryLevel('todos', this)" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-pointer">Todos</button>
+                    <button onclick="filterGlossaryLevel(1, this)" class="px-3 py-1 rounded-full text-xs font-semibold bg-book-surface text-gray-400 border border-book hover:text-white cursor-pointer">🟢 Nivel 1 · Básico</button>
+                    <button onclick="filterGlossaryLevel(2, this)" class="px-3 py-1 rounded-full text-xs font-semibold bg-book-surface text-gray-400 border border-book hover:text-white cursor-pointer">🔵 Nivel 2 · PWA y Datos</button>
+                    <button onclick="filterGlossaryLevel(3, this)" class="px-3 py-1 rounded-full text-xs font-semibold bg-book-surface text-gray-400 border border-book hover:text-white cursor-pointer">🟣 Nivel 3 · Nube y APIs</button>
+                </div>
+            </div>
+
+            <div id="glossary-container" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- CAPÍTULO 3: EL TALLER (EJERCICIOS 1 MIN + CONSTRUCTOR + DEBUGGER) -->
+        <!-- ================================================================ -->
+        <section id="chapter-cap3" class="hidden space-y-6">
+            <div class="bg-book-page border border-book rounded-2xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <div class="text-xs font-mono uppercase tracking-wider text-emerald-400">Capítulo 3 · Práctica Guiada</div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-white mt-0.5">El Taller de Prácticas</h2>
+                    <p class="text-xs sm:text-sm text-gray-400 mt-1">
+                        Practica con ejercicios de 1 minuto sin miedo a romper nada, o prepara peticiones limpias.
+                    </p>
+                </div>
+
+                <!-- Sub-herramientas del Taller -->
+                <div class="flex flex-wrap gap-1.5 bg-book-inset p-1 rounded-xl border border-book">
+                    <button onclick="switchWorkshopTool('ejercicios')" id="toolbtn-ejercicios" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 text-white transition cursor-pointer">
+                        🧪 Ejercicios (1 min)
+                    </button>
+                    <button onclick="switchWorkshopTool('constructor')" id="toolbtn-constructor" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition cursor-pointer">
+                        🛠️ Pedir App
+                    </button>
+                    <button onclick="switchWorkshopTool('debugger')" id="toolbtn-debugger" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition cursor-pointer">
+                        🐞 Reparar Error
+                    </button>
+                </div>
+            </div>
+
+            <!-- HERRAMIENTA 3A: EJERCICIOS GUIADOS DE 1 MINUTO -->
+            <div id="workshop-ejercicios" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Selector de Retos -->
+                <div class="lg:col-span-4 space-y-2.5" id="exercise-list"></div>
+
+                <!-- Área de Trabajo Guiada -->
+                <div class="lg:col-span-8 bg-book-page border border-book rounded-2xl p-6 space-y-4 shadow-md">
+                    <div class="border-b border-book pb-3">
+                        <span id="ex-badge" class="text-[11px] font-mono text-emerald-400 uppercase">Ejercicio 1 de 4</span>
+                        <h3 id="ex-title" class="text-lg font-bold text-white mt-0.5"></h3>
+                        <p id="ex-instructions" class="text-sm text-gray-300 mt-2 leading-relaxed"></p>
+                    </div>
+
+                    <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200 flex items-start gap-2">
+                        <span>💡</span>
+                        <span id="ex-hint"></span>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between items-center text-xs font-mono text-gray-400">
+                            <span>Código del ejercicio (edita lo que te pide el enunciado):</span>
+                            <button onclick="resetCurrentExercise()" class="text-gray-400 hover:text-white underline cursor-pointer">Restaurar código</button>
+                        </div>
+                        <textarea id="ex-editor" class="w-full h-44 p-3.5 rounded-xl bg-book-inset border border-book text-emerald-300 font-mono text-xs sm:text-sm focus:outline-none focus:border-emerald-500 leading-relaxed"></textarea>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3 items-center">
+                        <button onclick="runGuidedExercise()" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow transition cursor-pointer">
+                            ▶️ Comprobar Ejercicio
+                        </button>
+                        <div id="ex-feedback" class="flex-1 w-full p-3 rounded-xl bg-book-inset border border-book text-xs font-mono text-gray-300">
+                            Pulsa "Comprobar Ejercicio" para ver la respuesta del profesor.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HERRAMIENTA 3B: CONSTRUCTOR DE PROMPTS -->
+            <div id="workshop-constructor" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-book-page border border-book rounded-2xl p-6 space-y-5 shadow-md">
+                    <h3 class="text-lg font-bold text-white border-b border-book pb-2">🛠️ Configura tu próxima aplicación</h3>
+                    
+                    <div class="space-y-1.5">
+                        <label class="block text-sm font-medium text-gray-300">1. Tipo de paquete:</label>
+                        <select id="p-tipo" onchange="buildPrompt()" class="w-full p-2.5 rounded-xl bg-book-inset border border-book text-white text-sm focus:outline-none focus:border-amber-500">
+                            <option value="una PWA completa lista para GitHub Pages y PWABuilder (index.html + manifest.json + sw.js + icon.svg)">PWA Completa (4 archivos listos para Android)</option>
+                            <option value="una Single Page Application (SPA) unificada en un solo archivo index.html">Prototipo rápido en 1 archivo (index.html)</option>
+                        </select>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="block text-sm font-medium text-gray-300">2. Dónde se guardan los datos:</label>
+                        <select id="p-datos" onchange="buildPrompt()" class="w-full p-2.5 rounded-xl bg-book-inset border border-book text-white text-sm focus:outline-none focus:border-amber-500">
+                            <option value="IndexedDB unificado con navigator.storage.persist() y copia de seguridad exportable en JSON">Solo en el móvil (IndexedDB + Respaldo JSON)</option>
+                            <option value="IndexedDB local sincronizado en tiempo real con Firebase Firestore y Reglas de Seguridad sin caducidad">Móvil + Nube (IndexedDB + Firebase Firestore)</option>
+                            <option value="IndexedDB local + Firebase Realtime Database para baja latencia en directo">Móvil + Nube ultra-rápida (Firebase Realtime DB)</option>
+                        </select>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="block text-sm font-medium text-gray-300">3. Normas de calidad incluidas:</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-gray-300">
+                            <label class="flex items-center gap-2 cursor-pointer bg-book-inset p-2.5 rounded-xl border border-book">
+                                <input type="checkbox" value="compatibilidad Android 10-13+, viewport-fit=cover y modo horizontal (orientation: any)" checked onchange="buildPrompt()" class="accent-amber-500"> Android + Horizontal
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer bg-book-inset p-2.5 rounded-xl border border-book">
+                                <input type="checkbox" value="modales internos y notificaciones toast (prohibido usar alert() o confirm() nativos)" checked onchange="buildPrompt()" class="accent-amber-500"> Sin alert() nativos
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer bg-book-inset p-2.5 rounded-xl border border-book">
+                                <input type="checkbox" value="modal de bienvenida con botón verde ¡Entendido! y botón (?) en cabecera" checked onchange="buildPrompt()" class="accent-amber-500"> Tutorial + Botón (?)
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer bg-book-inset p-2.5 rounded-xl border border-book">
+                                <input type="checkbox" value="integración limpia de APIs de voz/audio/notificaciones tras interacción del usuario" onchange="buildPrompt()" class="accent-amber-500"> APIs Voz / Notificaciones
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="block text-sm font-medium text-gray-300">4. Explica qué hará la app:</label>
+                        <textarea id="p-objetivo" oninput="buildPrompt()" placeholder="Ej: Llevar el control de gastos del hogar en euros con resumen mensual..." class="w-full p-3 h-24 rounded-xl bg-book-inset border border-book text-white text-sm focus:outline-none focus:border-amber-500"></textarea>
+                    </div>
+                </div>
+
+                <div class="flex flex-col justify-between bg-book-inset border border-book rounded-2xl p-6 shadow-md">
+                    <div class="space-y-3">
+                        <h3 class="text-lg font-bold text-amber-400 flex items-center gap-2">
+                            <span>📋</span> Petición Técnica Generada
+                        </h3>
+                        <div id="prompt-result" class="p-4 bg-black/40 rounded-xl font-mono text-xs sm:text-sm text-gray-300 border border-book select-all whitespace-pre-wrap leading-relaxed min-h-[210px]"></div>
+                    </div>
+                    
+                    <div class="flex flex-col sm:flex-row gap-2.5 mt-4">
+                        <button onclick="copyPrompt()" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white py-3 rounded-xl text-sm font-semibold shadow transition cursor-pointer">
+                            ✨ Copiar Petición
+                        </button>
+                        <button onclick="guardarPromptEnHistorial()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-3 rounded-xl text-sm font-semibold shadow transition cursor-pointer">
+                            💾 Guardar en Cuaderno
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HERRAMIENTA 3C: DEBUGGER DE ERRORES -->
+            <div id="workshop-debugger" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-book-page border border-book rounded-2xl p-6 space-y-4 shadow-md">
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2">🐞 Diagnóstico de Errores</h3>
+                    <p class="text-xs sm:text-sm text-gray-400">Copia aquí el aviso rojo que te salga en consola para pedir una explicación clara:</p>
+                    <textarea id="error-input" oninput="buildErrorPrompt()" placeholder="Ej: FirebaseError: Missing or insufficient permissions..." class="w-full h-32 p-3 rounded-xl bg-book-inset border border-book text-red-300 font-mono text-xs focus:outline-none"></textarea>
+                    <div class="space-y-1.5">
+                        <label class="block text-xs text-gray-300">¿Qué estabas haciendo cuando ocurrió?:</label>
+                        <input type="text" id="error-context" oninput="buildErrorPrompt()" placeholder="Ej: Al pulsar el botón de guardar un registro en la nube" class="w-full p-2.5 rounded-xl bg-book-inset border border-book text-white text-xs">
+                    </div>
+                </div>
+
+                <div class="flex flex-col justify-between bg-book-inset border border-book rounded-2xl p-6 shadow-md">
+                    <div class="space-y-3">
+                        <h3 class="text-lg font-bold text-amber-400 flex items-center gap-2">📋 Consulta para el Profesor</h3>
+                        <div id="error-prompt-result" class="p-4 bg-black/40 rounded-xl font-mono text-xs text-gray-300 border border-book select-all whitespace-pre-wrap leading-relaxed min-h-[150px]">Pega un error a la izquierda para preparar la consulta...</div>
+                    </div>
+                    <button onclick="copyRawText(document.getElementById('error-prompt-result').textContent)" class="mt-4 w-full bg-amber-600 hover:bg-amber-500 text-white py-2.5 rounded-xl text-sm font-semibold shadow cursor-pointer">✨ Copiar Consulta</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- CAPÍTULO 4: EXAMEN Y CUADERNO (FLASHCARDS + PROYECTOS + BACKUP)  -->
+        <!-- ================================================================ -->
+        <section id="chapter-cap4" class="hidden space-y-6">
+            <div class="bg-book-page border border-book rounded-2xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <div class="text-xs font-mono uppercase tracking-wider text-purple-400">Capítulo 4 · Repaso y Registro</div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-white mt-0.5">Examen Rápido y Cuaderno Personal</h2>
+                    <p class="text-xs sm:text-sm text-gray-400 mt-1">
+                        Pon a prueba tu memoria con tarjetas y guarda el historial de tus apps con respaldo JSON.
+                    </p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="exportarRespaldoJSON()" class="px-3.5 py-2 rounded-xl bg-book-inset border border-book text-xs text-gray-200 hover:border-amber-500 transition cursor-pointer">
+                        ⬇️ Exportar Copia (.json)
+                    </button>
+                    <label class="px-3.5 py-2 rounded-xl bg-book-inset border border-book text-xs text-gray-200 hover:border-emerald-500 transition cursor-pointer">
+                        ⬆️ Importar Copia
+                        <input type="file" accept=".json" onchange="importarRespaldoJSON(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Columna Izquierda: Tarjetas de Examen -->
+                <div class="lg:col-span-6 bg-book-page border border-book rounded-2xl p-6 space-y-5 flex flex-col justify-between">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">🎮 Tarjetas de Repaso</h3>
+                        <span id="card-counter" class="text-xs font-mono text-gray-400">1 / 12</span>
+                    </div>
+
+                    <div id="flashcard" onclick="flipCard()" class="w-full h-60 cursor-pointer perspective-1000 relative">
+                        <div id="card-inner" class="w-full h-full relative transform-style-3d transition-transform duration-500">
+                            <!-- Frente -->
+                            <div class="absolute inset-0 backface-hidden p-6 flex flex-col justify-between bg-book-inset rounded-2xl border border-book text-center">
+                                <div class="flex justify-between text-[11px] font-mono">
+                                    <span class="text-gray-500">PREGUNTA</span>
+                                    <span id="card-level" class="text-amber-400 font-bold">Nivel 1</span>
+                                </div>
+                                <div class="my-auto">
+                                    <h4 id="card-question" class="text-lg sm:text-xl font-bold text-white"></h4>
+                                </div>
+                                <div class="text-xs text-gray-400 font-mono">👆 Toca la tarjeta para ver la respuesta</div>
+                            </div>
+                            <!-- Dorso -->
+                            <div class="absolute inset-0 backface-hidden rotate-y-180 p-6 flex flex-col justify-between bg-zinc-900 rounded-2xl border border-emerald-500/40 text-center">
+                                <div class="flex justify-between text-[11px] font-mono">
+                                    <span class="text-emerald-400">RESPUESTA</span>
+                                    <span class="text-gray-500">DevDiccio v2.0.0</span>
+                                </div>
+                                <div class="my-auto">
+                                    <p id="card-answer" class="text-sm text-gray-200 leading-relaxed"></p>
+                                </div>
+                                <div class="text-xs text-gray-400 font-mono">Marca abajo si ya lo dominas</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="markCurrentCardStatus('estudio')" class="py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold hover:bg-amber-500/25 transition cursor-pointer">
+                                📖 Sigo repasando
+                            </button>
+                            <button onclick="markCurrentCardStatus('dominado')" class="py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/25 transition cursor-pointer">
+                                ✅ ¡Lo domino!
+                            </button>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <button onclick="prevCard()" class="flex-1 py-2 bg-book-inset border border-book text-gray-300 rounded-xl text-xs hover:text-white cursor-pointer">⬅️ Anterior</button>
+                            <button onclick="nextCard()" class="flex-1 py-2 bg-zinc-800 border border-book text-white rounded-xl text-xs font-medium hover:bg-zinc-700 cursor-pointer">Siguiente ➡️</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Cuaderno de Proyectos y Prompts Guardados -->
+                <div class="lg:col-span-6 space-y-6">
+                    <div class="bg-book-page border border-book rounded-2xl p-6 space-y-4">
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">📓 Cuaderno de Mis Apps</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <input type="text" id="proj-nombre" placeholder="Nombre de la app" class="sm:col-span-2 p-2.5 rounded-xl bg-book-inset border border-book text-white text-xs">
+                            <input type="text" id="proj-version" placeholder="Versión (ej. v1.2.0)" class="p-2.5 rounded-xl bg-book-inset border border-book text-white text-xs">
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="text" id="proj-notas" placeholder="Notas (ej. Usa IndexedDB + Firebase Firestore)" class="flex-1 p-2.5 rounded-xl bg-book-inset border border-book text-white text-xs">
+                            <button onclick="guardarProyecto()" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shrink-0 cursor-pointer">+ Apuntar</button>
+                        </div>
+                        <div id="lista-proyectos" class="space-y-2 max-h-44 overflow-y-auto"></div>
+                    </div>
+
+                    <div class="bg-book-page border border-book rounded-2xl p-6 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-base font-bold text-white flex items-center gap-2">💾 Peticiones Guardadas</h3>
+                            <span id="prompts-count" class="text-xs font-mono text-gray-400">0</span>
+                        </div>
+                        <div id="lista-prompts-guardados" class="space-y-2.5 max-h-48 overflow-y-auto text-xs"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER CON SELLO OFICIAL MEDBASHA -->
+    <footer class="bg-book-surface border-t border-book py-3 px-4 sm:px-6 text-xs text-gray-500 mt-8">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+            <span>DevDiccio & Prompt Builder v2.0.0 — Edición Libro de Texto</span>
+            <div class="inline-flex items-center gap-1.5 opacity-60 hover:opacity-100 transition select-none">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" stroke="#9ca3af" stroke-width="1.8" fill="#18181b"/>
+                    <text x="12" y="14.5" text-anchor="middle" fill="#e5e7eb" font-size="7.5" font-family="monospace" font-weight="bold">MB</text>
+                </svg>
+                <span class="text-[11px] font-mono tracking-wide text-gray-400">medbasha</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL DE BIENVENIDA / TUTORIAL -->
+    <div id="tutorial-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-book-page border border-book rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center gap-3 border-b border-book pb-3">
+                <span class="text-2xl">📖</span>
+                <div>
+                    <h3 class="text-lg font-bold text-white">Bienvenido a DevDiccio v2.0.0</h3>
+                    <p class="text-xs text-gray-400">Tu libro de texto interactivo organizado en 4 capítulos</p>
+                </div>
+            </div>
+            <div class="space-y-2.5 text-xs sm:text-sm text-gray-300 leading-relaxed">
+                <p><strong class="text-amber-400">Capítulo 1 · Los Cimientos:</strong> Lee las 12 lecciones ordenadas por dificultad (Básico, Intermedio y Avanzado). El código está oculto tras un botón para que leas tranquilo.</p>
+                <p><strong class="text-sky-400">Capítulo 2 · Glosario y Piezas:</strong> Consulta cualquier término técnico junto con su bloque de código listo para copiar.</p>
+                <p><strong class="text-emerald-400">Capítulo 3 · El Taller:</strong> Practica con ejercicios guiados de 1 minuto o genera peticiones limpias para tus apps.</p>
+                <p><strong class="text-purple-400">Capítulo 4 · Examen y Cuaderno:</strong> Repasa con tarjetas, marca tu progreso y exporta copias de seguridad en JSON.</p>
+            </div>
+            <button onclick="closeTutorialModal()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm shadow-lg transition cursor-pointer">
+                ¡Entendido!
+            </button>
+        </div>
+    </div>
+
+    <!-- NOTIFICACIÓN TOAST INTERNA -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- LÓGICA JAVASCRIPT UNIFICADA CON INDEXEDDB -->
+    <script>
+        // ==========================================
+        // 1. REGISTRO DE SERVICE WORKER OFFLINE
+        // ==========================================
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+
+        // ==========================================
+        // 2. NOTIFICACIONES TOAST Y MODAL TUTORIAL
+        // ==========================================
+        function showToast(mensaje, tipo = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colorClass = tipo === 'error'
+                ? 'border-red-500/50 text-red-300 bg-zinc-900'
+                : 'border-emerald-500/50 text-emerald-300 bg-zinc-900';
+
+            toast.className = `px-4 py-2.5 rounded-xl border ${colorClass} text-xs font-medium shadow-xl transition-all duration-300 flex items-center gap-2`;
+            toast.innerHTML = `<span>${tipo === 'error' ? '⚠️' : '✅'}</span><span>${mensaje}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        function openTutorialModal() {
+            document.getElementById('tutorial-modal').classList.remove('hidden');
+        }
+        async function closeTutorialModal() {
+            document.getElementById('tutorial-modal').classList.add('hidden');
+            await idbPut('config', { key: 'tutorial_visto_v200', value: true });
+        }
+
+        // ==========================================
+        // 3. BASE DE DATOS INDEXEDDB UNIFICADA
+        // ==========================================
+        const DB_NAME = 'DevDiccioBookDB';
+        const DB_VERSION = 1;
+        let dbInstance = null;
+
+        async function requestPersistentStorage() {
+            if (navigator.storage && navigator.storage.persist) {
+                try { await navigator.storage.persist(); } catch (e) {}
+            }
+        }
+
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                if (dbInstance) return resolve(dbInstance);
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+                request.onupgradeneeded = (event) => {
+                    const db = event.target.result;
+                    if (!db.objectStoreNames.contains('proyectos')) {
+                        db.createObjectStore('proyectos', { keyPath: 'id', autoIncrement: true });
+                    }
+                    if (!db.objectStoreNames.contains('prompts')) {
+                        db.createObjectStore('prompts', { keyPath: 'id', autoIncrement: true });
+                    }
+                    if (!db.objectStoreNames.contains('config')) {
+                        db.createObjectStore('config', { keyPath: 'key' });
+                    }
+                };
+
+                request.onsuccess = (event) => {
+                    dbInstance = event.target.result;
+                    resolve(dbInstance);
+                };
+                request.onerror = (event) => reject(event.target.error);
+            });
+        }
+
+        async function idbGetAll(storeName) {
+            const db = await initDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readonly');
+                const req = tx.objectStore(storeName).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function idbGet(storeName, key) {
+            const db = await initDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readonly');
+                const req = tx.objectStore(storeName).get(key);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function idbAdd(storeName, data) {
+            const db = await initDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const req = tx.objectStore(storeName).add(data);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function idbPut(storeName, data) {
+            const db = await initDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const req = tx.objectStore(storeName).put(data);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function idbDelete(storeName, id) {
+            const db = await initDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const req = tx.objectStore(storeName).delete(id);
+                req.onsuccess = () => resolve();
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        // ==========================================
+        // 4. CONTENIDO DEL LIBRO: 12 LECCIONES EN 3 NIVELES
+        // ==========================================
+        const LECCIONES = [
+            // NIVEL 1: BÁSICO (LO VISUAL)
+            {
+                id: 'html',
+                num: '01',
+                nivel: 1,
+                nivelNombre: 'Nivel 1 · Básico',
+                titulo: 'HTML: Los Cimientos de la Pantalla',
+                resumen: 'Coloca cada título, caja de texto y botón en su sitio dentro de la ventana.',
+                explicacion: 'Piensa en HTML como el chasis y el salpicadero de un vehículo. Define qué elementos existen en la pantalla (un botón para guardar, una lista de registros, un título), aunque todavía no tengan color ni sepan hacer cálculos.',
+                ejemploCotidiano: 'Cuando ves una caja para escribir el número de unidad y un botón verde debajo, estás mirando etiquetas HTML.',
+                reglaOro: 'Incluir siempre viewport-fit=cover en la cabecera para que la pantalla nunca se recorte ni se encoja al abrirla en móviles Android.',
+                codigo: `<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">\n\n<main class="p-4">\n  <input id="campo-dato" type="text" placeholder="Escribe aquí...">\n  <button id="btn-guardar">Guardar</button>\n</main>`,
+                ordenIA: 'Estructura el HTML semántico con viewport-fit=cover y botones táctiles grandes.'
+            },
+            {
+                id: 'css',
+                num: '02',
+                nivel: 1,
+                nivelNombre: 'Nivel 1 · Básico',
+                titulo: 'CSS y Tailwind: Diseño y Giro Horizontal',
+                resumen: 'Da color oscuro descansado a la vista y reorganiza la pantalla al girar el móvil.',
+                explicacion: 'Si HTML es el chasis, CSS es la pintura, el tamaño de letra y la iluminación nocturna. Usamos Tailwind CSS para dar un acabado limpio en tonos grises oscuros sin crear archivos separados, asegurando que al girar el teléfono en horizontal todo siga cabiendo cómodamente.',
+                ejemploCotidiano: 'Es como pasar las luces del tablero a modo noche para que no deslumbren y reordenar los relojes si cambias de pantalla.',
+                reglaOro: 'Usar min-height: 100vh antes de 100dvh, respetar las zonas seguras (safe-area) y añadir @media (orientation: landscape).',
+                codigo: `@media (orientation: landscape) {\n  .rejilla-tarjetas {\n    grid-template-columns: repeat(2, 1fr);\n  }\n}`,
+                ordenIA: 'Aplica tema oscuro en escala de grises, zonas seguras safe-area y adaptación responsive @media (orientation: landscape).'
+            },
+            {
+                id: 'js',
+                num: '03',
+                nivel: 1,
+                nivelNombre: 'Nivel 1 · Básico',
+                titulo: 'JavaScript: El Cerebro que Decide',
+                resumen: 'Escucha tus toques, hace los cálculos y avisa si falta algún dato.',
+                explicacion: 'JavaScript es el motor que da vida a la página. Se queda atento a cuando pulsas un botón, comprueba que no hayas dejado un campo vacío, calcula horas o importes y actualiza lo que ves en pantalla al instante.',
+                ejemploCotidiano: 'Si intentas guardar un registro sin haber puesto la hora de inicio, JavaScript lo detecta y te muestra un aviso amable dentro de la app.',
+                reglaOro: 'Nunca usar alert() ni confirm() del navegador (para que no salga el mensaje "... dice:"); usar siempre avisos toast y ventanas propias.',
+                codigo: `document.getElementById('btn-guardar').addEventListener('click', () => {\n  if (!dato) {\n    showToast('Falta completar un campo obligatorio', 'error');\n    return;\n  }\n  guardarRegistro(dato);\n});`,
+                ordenIA: 'Programa la lógica en JavaScript con validación inmediata y notificaciones toast internas (sin alert() nativos).'
+            },
+
+            // NIVEL 2: INTERMEDIO (PWA Y SIN INTERNET)
+            {
+                id: 'indexeddb',
+                num: '04',
+                nivel: 2,
+                nivelNombre: 'Nivel 2 · Intermedio',
+                titulo: 'IndexedDB: La Caja Fuerte del Móvil',
+                resumen: 'Guarda tus datos de forma estructurada dentro del teléfono sin depender de internet.',
+                explicacion: 'A diferencia del antiguo localStorage (que es pequeño y más frágil), IndexedDB es una auténtica base de datos integrada en el navegador del móvil. Permite guardar cientos de registros organizados por tablas y mantenerlos a salvo.',
+                ejemploCotidiano: 'Es como el archivador interno de a bordo: aunque entres en un túnel sin cobertura, tus registros siguen ahí intactos.',
+                reglaOro: 'Sustituir siempre localStorage por IndexedDB y activar navigator.storage.persist() al iniciar la aplicación.',
+                codigo: `if (navigator.storage && navigator.storage.persist) {\n  navigator.storage.persist();\n}\nconst req = indexedDB.open('MiAppDB', 1);`,
+                ordenIA: 'Implementa almacenamiento local unificado con IndexedDB y activa navigator.storage.persist().'
+            },
+            {
+                id: 'manifest',
+                num: '05',
+                nivel: 2,
+                nivelNombre: 'Nivel 2 · Intermedio',
+                titulo: 'manifest.json: El DNI de tu App',
+                resumen: 'Indica a Android el nombre, el icono y que puede girar libremente a horizontal.',
+                explicacion: 'Es un pequeño archivo de texto que lee el teléfono cuando pulsas "Instalar aplicación". Le dice qué icono poner en tu pantalla de inicio, qué color darle a la barra superior y que debe abrirse a pantalla completa sin barras del navegador.',
+                ejemploCotidiano: 'Es la tarjeta de identificación oficial que convierte una página web en una aplicación instalada en tu escritorio.',
+                reglaOro: 'Usar siempre "display": "standalone", "orientation": "any" (nunca portrait) y rutas relativas puras (./).',
+                codigo: `{\n  "name": "Mi Aplicación",\n  "display": "standalone",\n  "orientation": "any",\n  "start_url": "./index.html",\n  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml" }]\n}`,
+                ordenIA: 'Genera manifest.json limpio con display standalone, orientation any y rutas relativas ./.'
+            },
+            {
+                id: 'sw',
+                num: '06',
+                nivel: 2,
+                nivelNombre: 'Nivel 2 · Intermedio',
+                titulo: 'sw.js: El Motor Sin Internet (Offline)',
+                resumen: 'Guarda una copia de la app en caché para arrancar al instante sin cobertura.',
+                explicacion: 'El Service Worker (sw.js) es un ayudante silencioso que trabaja en segundo plano. La primera vez que abres la app, guarda una copia de los archivos esenciales. Si luego la abres sin datos móviles, entrega esa copia en milisegundos.',
+                ejemploCotidiano: 'Es como llevar un depósito auxiliar: cuando se corta la red exterior, la app sigue funcionando con normalidad.',
+                reglaOro: 'Cambiar el nombre de CACHE_NAME (por ejemplo, app-v2-0-0) cada vez que actualizamos el código para que el móvil descargue la versión nueva.',
+                codigo: `const CACHE_NAME = 'mi-app-v2-0-0';\nself.addEventListener('install', (e) => {\n  self.skipWaiting();\n});`,
+                ordenIA: 'Crea un sw.js con caché versionada dinámica (CACHE_NAME) para funcionamiento 100% offline.'
+            },
+            {
+                id: 'empaquetado',
+                num: '07',
+                nivel: 2,
+                nivelNombre: 'Nivel 2 · Intermedio',
+                titulo: 'Empaquetado: GitHub Pages y PWABuilder',
+                resumen: 'Publica tu web con candado HTTPS y envuélvela en un paquete Android (.apk / .aab).',
+                explicacion: 'Para que Android confíe en una PWA necesita una dirección segura HTTPS. GitHub Pages aloja tus archivos gratis con candado seguro, y PWABuilder toma esa dirección para generar el paquete oficial de Android.',
+                ejemploCotidiano: 'Subes tus 4 archivos limpios a GitHub, pegas el enlace en PWABuilder y descargas tu app lista para instalar.',
+                reglaOro: 'Mantener todos los archivos en la carpeta raíz sin redirecciones ni enlaces externos sospechosos.',
+                codigo: `1. Subir index.html, manifest.json, sw.js e icon.svg a GitHub\n2. Activar GitHub Pages (HTTPS)\n3. Empaquetar en pwabuilder.com`,
+                ordenIA: 'Prepara los archivos en estructura plana en raíz listos para GitHub Pages y PWABuilder.'
+            },
+
+            // NIVEL 3: AVANZADO (NUBE, CLOUD Y APIS)
+            {
+                id: 'firebase',
+                num: '08',
+                nivel: 3,
+                nivelNombre: 'Nivel 3 · Avanzado',
+                titulo: 'Firebase: Sincronización en la Nube',
+                resumen: 'Conecta tus dispositivos en tiempo real mediante Firestore o Realtime Database.',
+                explicacion: 'Firebase es la nube de Google que permite que los datos viajen entre tu móvil, tu tablet o tus compañeros al instante. Firestore guarda listas y registros ordenados; Realtime Database transmite estados rápidos al milisegundo.',
+                ejemploCotidiano: 'Anotas un dato en el móvil y, sin pulsar actualizar, aparece al segundo en la pantalla de tu tablet.',
+                reglaOro: 'Guardar primero en IndexedDB (para no fallar si no hay red) y sincronizar en paralelo con Firebase.',
+                codigo: `import { collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";\n\nonSnapshot(collection(db, "registros"), (snap) => {\n  actualizarLista(snap.docs);\n});`,
+                ordenIA: 'Sincroniza IndexedDB con Firebase Firestore en tiempo real mediante onSnapshot.'
+            },
+            {
+                id: 'reglas',
+                num: '09',
+                nivel: 3,
+                nivelNombre: 'Nivel 3 · Avanzado',
+                titulo: 'Reglas de Seguridad de Firebase',
+                resumen: 'Controla quién puede leer o escribir en tu nube sin que caduque a los 30 días.',
+                explicacion: 'En la consola de Firebase existe una pestaña llamada "Reglas" (Rules). Cuando creas un proyecto en modo prueba, Google pone una fecha de caducidad de 30 días; pasado ese mes, bloquea el guardado por seguridad.',
+                ejemploCotidiano: 'Si una app funcionaba bien y al mes siguiente deja de guardar en la nube, casi siempre es porque caducaron las reglas de prueba.',
+                reglaOro: 'Configurar Reglas de Seguridad permanentes por usuario autenticado o grupo autorizado sin fechas de expiración.',
+                codigo: `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /usuarios/{uid}/{doc=**} {\n      allow read, write: if request.auth != null && request.auth.uid == uid;\n    }\n  }\n}`,
+                ordenIA: 'Incluye las Reglas de Seguridad de Firebase sin fechas de caducidad de modo prueba.'
+            },
+            {
+                id: 'gcloud',
+                num: '10',
+                nivel: 3,
+                nivelNombre: 'Nivel 3 · Avanzado',
+                titulo: 'Google Cloud y Claves API (API Keys)',
+                resumen: 'El motor detrás de Firebase: cómo proteger tus llaves por dominio web.',
+                explicacion: 'Google Cloud es la central donde viven los proyectos de Firebase y los servicios de Google. Cada conexión usa una llave identificadora llamada API Key.',
+                ejemploCotidiano: 'Es como poner una cerradura que solo abre con tu llave si se usa desde tu propia página de GitHub Pages.',
+                reglaOro: 'Restringir las API Keys en Google Cloud por referentes HTTP (ej. https://*.github.io/*) para evitar usos no autorizados.',
+                codigo: `// En Google Cloud Console -> Credenciales:\nRestricción de aplicación: Referentes HTTP\nSitio permitido: https://*.github.io/*`,
+                ordenIA: 'Indícame cómo restringir la API Key en Google Cloud Console al dominio de GitHub Pages.'
+            },
+            {
+                id: 'apis',
+                num: '11',
+                nivel: 3,
+                nivelNombre: 'Nivel 3 · Avanzado',
+                titulo: 'APIs del Móvil: Voz, Audio y Notificaciones',
+                resumen: 'Puentes para usar el micrófono, el altavoz o mantener la pantalla activa.',
+                explicacion: 'Una API es un puente que permite a tu app pedir ayuda al teléfono: convertir voz en texto, reproducir un tono de aviso, enviar notificaciones Push o evitar que la pantalla se apague durante un turno.',
+                ejemploCotidiano: 'Para que el móvil permita sonar un aviso o abrir el micrófono, Android exige que primero hayas tocado un botón en pantalla.',
+                reglaOro: 'Iniciar audio o permisos tras un clic real del usuario y capturar cualquier rechazo de permiso con un mensaje claro.',
+                codigo: `const permiso = await Notification.requestPermission();\nif (permiso !== 'granted') {\n  showToast('Activa los permisos en los ajustes del navegador');\n}`,
+                ordenIA: 'Integra la Web API necesaria iniciándola tras interacción del usuario y controlando permisos.'
+            },
+            {
+                id: 'backup',
+                num: '12',
+                nivel: 3,
+                nivelNombre: 'Nivel 3 · Avanzado',
+                titulo: 'Versionado y Copias de Seguridad (.json)',
+                resumen: 'Mantén tus datos a salvo con exportación e importación en un clic.',
+                explicacion: 'Si algún día cambias de teléfono o limpias por completo el almacenamiento del navegador, tener un archivo de copia de seguridad (.json) te permite restaurar toda tu información al instante.',
+                ejemploCotidiano: 'Es como guardar una copia en un pendrive: en un segundo recuperas todos tus apuntes y registros.',
+                reglaOro: 'Incluir siempre botones de Exportar e Importar JSON y mostrar el número de versión actualizado.',
+                codigo: `const blob = new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' });\n// Se descarga como respaldo-datos.json`,
+                ordenIA: 'Añade botones de Exportar e Importar copia de seguridad en formato JSON.'
+            }
+        ];
+
+        // ==========================================
+        // 5. ESTADO DE PROGRESO DEL ALUMNO (INDEXEDDB)
+        // ==========================================
+        let lessonStatusMap = {}; // { html: 'pendiente' | 'estudio' | 'dominado' }
+        let selectedLevelFilter = 'todos';
+        let selectedLessonId = 'html';
+
+        async function loadStudentProgress() {
+            const saved = await idbGet('config', 'student_progress_v200');
+            if (saved && saved.value) {
+                lessonStatusMap = saved.value;
+            }
+            updateGlobalProgressBadge();
+            renderChapter1();
+        }
+
+        async function setLessonStatus(lessonId, status) {
+            lessonStatusMap[lessonId] = status;
+            await idbPut('config', { key: 'student_progress_v200', value: lessonStatusMap });
+            updateGlobalProgressBadge();
+            renderChapter1();
+            if (status === 'dominado') {
+                showToast('¡Lección marcada como Dominada!');
+            } else if (status === 'estudio') {
+                showToast('Marcada como En estudio');
+            }
+        }
+
+        function updateGlobalProgressBadge() {
+            const dominados = LECCIONES.filter(l => lessonStatusMap[l.id] === 'dominado').length;
+            document.getElementById('global-progress-badge').textContent = `${dominados}/${LECCIONES.length} Dominados`;
+        }
+
+        function getStatusVisual(status) {
+            if (status === 'dominado') {
+                return { label: 'Dominado', dot: 'bg-emerald-400', badge: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30' };
+            }
+            if (status === 'estudio') {
+                return { label: 'En estudio', dot: 'bg-amber-400', badge: 'text-amber-300 bg-amber-500/15 border-amber-500/30' };
+            }
+            return { label: 'Pendiente', dot: 'bg-zinc-500', badge: 'text-gray-400 bg-zinc-800 border-book' };
+        }
+
+        // ==========================================
+        // 6. CAPÍTULO 1: LECCIONES Y RADIOGRAFÍA
+        // ==========================================
+        function switchCap1Mode(mode) {
+            const isLecciones = mode === 'lecciones';
+            document.getElementById('cap1-lecciones').classList.toggle('hidden', !isLecciones);
+            document.getElementById('cap1-anatomia').classList.toggle('hidden', isLecciones);
+
+            document.getElementById('subbtn-lecciones').className = isLecciones
+                ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 text-white transition cursor-pointer'
+                : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition cursor-pointer';
+
+            document.getElementById('subbtn-anatomia').className = !isLecciones
+                ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 text-white transition cursor-pointer'
+                : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition cursor-pointer';
+        }
+
+        function filterLevel(level, btnEl) {
+            selectedLevelFilter = level;
+            document.querySelectorAll('.level-btn').forEach(b => {
+                b.className = 'level-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-book-surface text-gray-400 border border-book hover:text-white cursor-pointer';
+            });
+            if (btnEl) {
+                btnEl.className = 'level-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-pointer';
+            }
+
+            const visibleLessons = level === 'todos' ? LECCIONES : LECCIONES.filter(l => l.nivel === level);
+            if (visibleLessons.length > 0 && !visibleLessons.some(l => l.id === selectedLessonId)) {
+                selectedLessonId = visibleLessons[0].id;
+            }
+            renderChapter1();
+        }
+
+        function selectLesson(id) {
+            selectedLessonId = id;
+            renderChapter1();
+        }
+
+        function renderChapter1() {
+            const indexEl = document.getElementById('lessons-index');
+            const readerEl = document.getElementById('lesson-reader');
+
+            const filtered = selectedLevelFilter === 'todos'
+                ? LECCIONES
+                : LECCIONES.filter(l => l.nivel === selectedLevelFilter);
+
+            indexEl.innerHTML = '';
+            filtered.forEach(lesson => {
+                const isSelected = lesson.id === selectedLessonId;
+                const status = lessonStatusMap[lesson.id] || 'pendiente';
+                const vis = getStatusVisual(status);
+
+                const item = document.createElement('button');
+                item.onclick = () => selectLesson(lesson.id);
+                item.className = `w-full text-left p-3.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-3 ${
+                    isSelected
+                        ? 'bg-book-page border-amber-500/60 shadow-md'
+                        : 'bg-book-surface/70 border-book hover:border-zinc-500'
+                }`;
+                item.innerHTML = `
+                    <div class="min-w-0">
+                        <div class="text-[11px] font-mono text-gray-400">Lección ${lesson.num} · ${lesson.nivelNombre}</div>
+                        <div class="text-sm font-bold text-white truncate mt-0.5">${lesson.titulo}</div>
+                    </div>
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0 ${vis.dot}" title="${vis.label}"></span>
+                `;
+                indexEl.appendChild(item);
+            });
+
+            // Renderizar página de lectura limpia
+            const current = LECCIONES.find(l => l.id === selectedLessonId) || filtered[0] || LECCIONES[0];
+            const currentStatus = lessonStatusMap[current.id] || 'pendiente';
+            const statusVis = getStatusVisual(currentStatus);
+
+            readerEl.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-book pb-4">
+                    <div>
+                        <span class="text-xs font-mono text-amber-400">LECCIÓN ${current.num} · ${current.nivelNombre.toUpperCase()}</span>
+                        <h3 class="text-xl sm:text-2xl font-bold text-white mt-1">${current.titulo}</h3>
+                    </div>
+                    <span class="self-start sm:self-center text-xs font-semibold px-3 py-1 rounded-full border ${statusVis.badge}">
+                        ${statusVis.label}
+                    </span>
+                </div>
+
+                <!-- Texto limpio con aire visual (sin código a primera vista) -->
+                <div class="space-y-4 text-sm sm:text-base text-gray-200 leading-relaxed">
+                    <p>${current.explicacion}</p>
+
+                    <div class="bg-book-inset border border-book rounded-xl p-4 space-y-1">
+                        <div class="text-xs font-bold uppercase tracking-wider text-sky-400">🧭 Ejemplo práctico</div>
+                        <p class="text-sm text-gray-300">${current.ejemploCotidiano}</p>
+                    </div>
+
+                    <div class="bg-amber-500/10 border border-amber-500/25 rounded-xl p-4 space-y-1">
+                        <div class="text-xs font-bold uppercase tracking-wider text-amber-300">🛡️ Regla de Oro</div>
+                        <p class="text-sm text-gray-200">${current.reglaOro}</p>
+                    </div>
+                </div>
+
+                <!-- Código oculto tras botón discreto -->
+                <div class="pt-2 space-y-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="toggleLessonCode()" id="toggle-code-btn" class="px-4 py-2 rounded-xl bg-book-inset border border-book text-xs font-semibold text-gray-200 hover:border-amber-500 transition cursor-pointer">
+                            👁️ Ver ejemplo de código
+                        </button>
+                        <button onclick="copyRawText(\`${current.ordenIA.replace(/`/g, '\\`')}\`)" class="px-4 py-2 rounded-xl bg-book-inset border border-book text-xs font-semibold text-amber-400 hover:border-amber-500 transition cursor-pointer">
+                            📋 Copiar orden para pedirlo
+                        </button>
+                    </div>
+
+                    <div id="lesson-code-drawer" class="hidden bg-black/50 border border-book rounded-xl p-4 space-y-2">
+                        <div class="flex justify-between items-center text-[11px] font-mono text-gray-400">
+                            <span>Ejemplo real dentro de tu archivo:</span>
+                            <button onclick="copyLessonSnippet('${current.id}')" class="text-emerald-400 hover:underline cursor-pointer">Copiar código</button>
+                        </div>
+                        <pre class="font-mono text-xs text-emerald-300 overflow-x-auto leading-relaxed">${escapeHtml(current.codigo)}</pre>
+                    </div>
+                </div>
+
+                <!-- Selector de Progreso del Alumno -->
+                <div class="border-t border-book pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <span class="text-xs text-gray-400">Tu estado en esta lección:</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="setLessonStatus('${current.id}', 'pendiente')" class="px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${currentStatus === 'pendiente' ? 'bg-zinc-700 border-zinc-500 text-white' : 'bg-book-inset border-book text-gray-400 hover:text-white'}">
+                            Pendiente
+                        </button>
+                        <button onclick="setLessonStatus('${current.id}', 'estudio')" class="px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${currentStatus === 'estudio' ? 'bg-amber-600/30 border-amber-500 text-amber-200' : 'bg-book-inset border-book text-gray-400 hover:text-white'}">
+                            📖 En estudio
+                        </button>
+                        <button onclick="setLessonStatus('${current.id}', 'dominado')" class="px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${currentStatus === 'dominado' ? 'bg-emerald-600/30 border-emerald-500 text-emerald-200' : 'bg-book-inset border-book text-gray-400 hover:text-white'}">
+                            ✅ Dominado
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function toggleLessonCode() {
+            const drawer = document.getElementById('lesson-code-drawer');
+            const btn = document.getElementById('toggle-code-btn');
+            const isHidden = drawer.classList.contains('hidden');
+            drawer.classList.toggle('hidden');
+            btn.textContent = isHidden ? '🙈 Ocultar código' : '👁️ Ver ejemplo de código';
+        }
+
+        function copyLessonSnippet(id) {
+            const lesson = LECCIONES.find(l => l.id === id);
+            if (lesson) copyRawText(lesson.codigo);
+        }
+
+        // ==========================================
+        // 7. RADIOGRAFÍA DEL CÓDIGO
+        // ==========================================
+        const ANATOMY_DATA = {
+            manifest: { titulo: "Nivel 2 · Identidad (manifest.json)", desc: "Enlaza el documento de identidad de la app mediante ./manifest.json para que Android permita instalarla y girarla libremente a horizontal." },
+            css: { titulo: "Nivel 1 · Diseño (CSS / Tailwind)", desc: "Define la paleta gris oscura descansada, los márgenes táctiles y la adaptación al girar el dispositivo." },
+            html: { titulo: "Nivel 1 · Estructura (HTML)", desc: "Coloca los títulos, cajas de entrada y botones reales que ves en pantalla." },
+            firebase: { titulo: "Nivel 3 · Nube (Firebase + Google Cloud)", desc: "Conecta la app con tu proyecto de Google Cloud mediante su API Key para sincronizar datos entre dispositivos." },
+            flujo: { titulo: "Niveles 1, 2 y 3 · Flujo de Guardado", desc: "Al tocar el botón, primero asegura el registro en IndexedDB (en el móvil) y después envía una copia a Firebase (en la nube)." },
+            sw: { titulo: "Nivel 2 · Motor Offline (sw.js)", desc: "Registra el Service Worker para que la aplicación abra en décimas de segundo aunque no tengas cobertura." }
+        };
+
+        function showAnatomy(key) {
+            const data = ANATOMY_DATA[key];
+            document.getElementById('anatomy-info').innerHTML = `
+                <div class="space-y-3">
+                    <span class="text-xs font-mono text-amber-400 uppercase">Explicación del bloque</span>
+                    <h3 class="text-lg font-bold text-white">${data.titulo}</h3>
+                    <p class="text-gray-300 text-sm leading-relaxed">${data.desc}</p>
+                    <button onclick="resetAnatomy()" class="mt-2 text-xs text-gray-400 hover:text-white underline cursor-pointer">Volver a vista general</button>
+                </div>
+            `;
+        }
+
+        function resetAnatomy() {
+            document.getElementById('anatomy-info').innerHTML = `
+                <h3 class="text-lg font-bold text-white mb-2 flex items-center gap-2">
+                    <span class="text-amber-400">🔍</span> Radiografía de una App Real
+                </h3>
+                <p class="text-gray-300 text-sm leading-relaxed">
+                    Pulsa cualquier línea resaltada a la izquierda para entender cómo se ensamblan los <strong>3 niveles</strong> dentro de un mismo archivo <code class="text-amber-300">index.html</code>.
+                </p>
+            `;
+        }
+
+        // ==========================================
+        // 8. CAPÍTULO 2: GLOSARIO Y PIEZAS UNIFICADO
+        // ==========================================
+        let glossaryLevelFilter = 'todos';
+
+        function filterGlossaryLevel(level, btnEl) {
+            glossaryLevelFilter = level;
+            document.querySelectorAll('#glossary-filters button').forEach(b => {
+                b.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-book-surface text-gray-400 border border-book hover:text-white cursor-pointer';
+            });
+            if (btnEl) {
+                btnEl.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-pointer';
+            }
+            filterGlossary();
+        }
+
+        function filterGlossary() {
+            const query = document.getElementById('search-bar').value.toLowerCase().trim();
+            let list = LECCIONES;
+
+            if (glossaryLevelFilter !== 'todos') {
+                list = list.filter(item => item.nivel === glossaryLevelFilter);
+            }
+            if (query) {
+                list = list.filter(item =>
+                    item.titulo.toLowerCase().includes(query) ||
+                    item.explicacion.toLowerCase().includes(query) ||
+                    item.reglaOro.toLowerCase().includes(query)
+                );
+            }
+            renderGlossary(list);
+        }
+
+        function renderGlossary(list) {
+            const container = document.getElementById('glossary-container');
+            container.innerHTML = '';
+
+            if (list.length === 0) {
+                container.innerHTML = `<p class="text-sm text-gray-400 col-span-2 py-6 text-center">No hay términos que coincidan con tu búsqueda.</p>`;
+                return;
+            }
+
+            list.forEach((item, idx) => {
+                const card = document.createElement('div');
+                card.className = 'bg-book-page border border-book rounded-2xl p-5 space-y-3 flex flex-col justify-between';
+                const snippetBoxId = `gloss-code-${idx}`;
+
+                card.innerHTML = `
+                    <div class="space-y-2.5">
+                        <div class="flex justify-between items-start gap-2">
+                            <h3 class="text-base font-bold text-white">${item.titulo}</h3>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-book-inset border border-book text-gray-400 shrink-0">${item.nivelNombre}</span>
+                        </div>
+                        <p class="text-sm text-gray-300 leading-relaxed">${item.resumen} ${item.ejemploCotidiano}</p>
+                    </div>
+
+                    <div class="pt-3 border-t border-book/70 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <button onclick="document.getElementById('${snippetBoxId}').classList.toggle('hidden')" class="text-xs font-semibold text-sky-400 hover:underline cursor-pointer">
+                                🧩 Ver pieza de código
+                            </button>
+                            <button class="copy-order-btn text-xs font-semibold text-amber-400 hover:underline cursor-pointer">
+                                📋 Copiar orden
+                            </button>
+                        </div>
+
+                        <div id="${snippetBoxId}" class="hidden bg-black/50 border border-book rounded-xl p-3 space-y-2">
+                            <div class="flex justify-between items-center text-[10px] font-mono text-gray-400">
+                                <span>Pieza lista para usar:</span>
+                                <button class="copy-snip-btn text-emerald-400 hover:underline cursor-pointer">Copiar pieza</button>
+                            </div>
+                            <pre class="font-mono text-xs text-emerald-300 overflow-x-auto">${escapeHtml(item.codigo)}</pre>
+                        </div>
+                    </div>
+                `;
+
+                card.querySelector('.copy-order-btn').addEventListener('click', () => copyRawText(item.ordenIA));
+                card.querySelector('.copy-snip-btn').addEventListener('click', () => copyRawText(item.codigo));
+                container.appendChild(card);
+            });
+        }
+
+        // ==========================================
+        // 9. CAPÍTULO 3: EL TALLER (EJERCICIOS 1 MINUTO)
+        // ==========================================
+        const EJERCICIOS_GUIADOS = [
+            {
+                id: 'ej1',
+                titulo: '1. Calcular si corresponde dieta',
+                instrucciones: 'En este código de ejemplo, el turno empieza a las 07:00 y termina a las 14:30 (7,5 horas). Cambia la variable horaFin de "14:30" a "15:45" para que se active la dieta.',
+                pista: 'Busca la línea que dice let horaFin = "14:30"; y cambia el texto entre comillas por "15:45".',
+                codigoInicial: `let horasTrabajadas = 7.5;\nlet horaFin = "14:30";\n\nlet correspondeComida = (horasTrabajadas > 6 && horaFin >= "15:30");\nconsole.log("Hora de salida:", horaFin);\nconsole.log("¿Corresponde dieta de comida?:", correspondeComida ? "SÍ (13,63 €)" : "NO");`,
+                validar: (logs, code) => {
+                    if (logs.some(l => l.includes('SÍ'))) {
+                        return { ok: true, msg: '¡Excelente! Al terminar a las 15:30 o más con más de 6h, la condición se cumple y devuelve SÍ.' };
+                    }
+                    return { ok: false, msg: 'Todavía dice NO. Cambia "14:30" por "15:45" en la variable horaFin y vuelve a pulsar Comprobar.' };
+                }
+            },
+            {
+                id: 'ej2',
+                titulo: '2. Evitar guardar sin número de unidad',
+                instrucciones: 'La variable numeroUnidad está vacía (""). Escribe un número dentro de las comillas (por ejemplo "105") para superar la validación.',
+                pista: 'Modifica let numeroUnidad = ""; poniendo un número dentro de las comillas.',
+                codigoInicial: `let numeroUnidad = "";\n\nif (!numeroUnidad) {\n  console.log("AVISO: Falta introducir el número de unidad.");\n} else {\n  console.log("CORRECTO: Turno guardado para la unidad " + numeroUnidad);\n}`,
+                validar: (logs) => {
+                    if (logs.some(l => l.includes('CORRECTO:'))) {
+                        return { ok: true, msg: '¡Muy bien! Así funciona una validación: bloquea si está vacío y deja pasar cuando tiene dato.' };
+                    }
+                    return { ok: false, msg: 'La validación ha saltado porque numeroUnidad sigue vacío. Escribe un número entre las comillas.' };
+                }
+            },
+            {
+                id: 'ej3',
+                titulo: '3. Permitir giro horizontal en manifest.json',
+                instrucciones: 'Este manifiesto tiene bloqueada la pantalla en vertical ("portrait"). Cámbialo a "any" para que la app gire libremente en móvil y tablet.',
+                pista: 'Sustituye "portrait" por "any" en la línea de orientation.',
+                codigoInicial: `const manifest = {\n  name: "Mi App PWA",\n  display: "standalone",\n  orientation: "portrait"\n};\n\nconsole.log("Orientación configurada:", manifest.orientation);`,
+                validar: (logs) => {
+                    if (logs.some(l => l.includes('any'))) {
+                        return { ok: true, msg: '¡Perfecto! Con "orientation": "any", tu app girará a horizontal sin quedarse bloqueada.' };
+                    }
+                    return { ok: false, msg: 'Sigue en portrait. Cambia "portrait" por "any" para permitir el modo horizontal.' };
+                }
+            },
+            {
+                id: 'ej4',
+                titulo: '4. Actualizar versión de caché en sw.js',
+                instrucciones: 'Has actualizado tu app a la versión 2.0.0, pero sw.js sigue usando la caché antigua "mi-app-v1-0-0". Cambia el nombre a "mi-app-v2-0-0".',
+                pista: 'Modifica el texto de CACHE_NAME para que termine en v2-0-0.',
+                codigoInicial: `const CACHE_NAME = "mi-app-v1-0-0";\n\nconsole.log("Caché activa del Service Worker:", CACHE_NAME);`,
+                validar: (logs) => {
+                    if (logs.some(l => l.includes('v2-0-0'))) {
+                        return { ok: true, msg: '¡Genial! Al cambiar CACHE_NAME, el navegador borra los archivos viejos y carga los nuevos.' };
+                    }
+                    return { ok: false, msg: 'Aún marca v1-0-0. Cámbialo a "mi-app-v2-0-0" para forzar la actualización.' };
+                }
+            }
+        ];
+
+        let currentExerciseIndex = 0;
+
+        function switchWorkshopTool(tool) {
+            ['ejercicios', 'constructor', 'debugger'].forEach(t => {
+                document.getElementById(`workshop-${t}`).classList.add('hidden');
+                document.getElementById(`toolbtn-${t}`).className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition cursor-pointer';
+            });
+            document.getElementById(`workshop-${tool}`).classList.remove('hidden');
+            document.getElementById(`toolbtn-${tool}`).className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 text-white transition cursor-pointer';
+        }
+
+        function renderExercisesList() {
+            const listEl = document.getElementById('exercise-list');
+            listEl.innerHTML = '';
+
+            EJERCICIOS_GUIADOS.forEach((ej, idx) => {
+                const isSelected = idx === currentExerciseIndex;
+                const btn = document.createElement('button');
+                btn.onclick = () => selectExercise(idx);
+                btn.className = `w-full text-left p-4 rounded-2xl border transition cursor-pointer ${
+                    isSelected
+                        ? 'bg-book-page border-emerald-500/60 shadow-md'
+                        : 'bg-book-surface/70 border-book hover:border-zinc-500'
+                }`;
+                btn.innerHTML = `
+                    <div class="text-[11px] font-mono text-emerald-400">PRÁCTICA 0${idx + 1}</div>
+                    <div class="text-sm font-bold text-white mt-0.5">${ej.titulo}</div>
+                `;
+                listEl.appendChild(btn);
+            });
+
+            const current = EJERCICIOS_GUIADOS[currentExerciseIndex];
+            document.getElementById('ex-badge').textContent = `Ejercicio ${currentExerciseIndex + 1} de ${EJERCICIOS_GUIADOS.length}`;
+            document.getElementById('ex-title').textContent = current.titulo;
+            document.getElementById('ex-instructions').textContent = current.instrucciones;
+            document.getElementById('ex-hint').textContent = current.pista;
+            document.getElementById('ex-editor').value = current.codigoInicial;
+            document.getElementById('ex-feedback').textContent = 'Pulsa "Comprobar Ejercicio" para ver la respuesta del profesor.';
+            document.getElementById('ex-feedback').className = 'flex-1 w-full p-3 rounded-xl bg-book-inset border border-book text-xs font-mono text-gray-300';
+        }
+
+        function selectExercise(idx) {
+            currentExerciseIndex = idx;
+            renderExercisesList();
+        }
+
+        function resetCurrentExercise() {
+            renderExercisesList();
+            showToast('Código restaurado al estado inicial');
+        }
+
+        function runGuidedExercise() {
+            const current = EJERCICIOS_GUIADOS[currentExerciseIndex];
+            const code = document.getElementById('ex-editor').value;
+            const feedbackEl = document.getElementById('ex-feedback');
+            let logs = [];
+
+            const customConsole = {
+                log: (...args) => logs.push(args.join(' '))
+            };
+
+            try {
+                const fn = new Function('console', code);
+                fn(customConsole);
+                const result = current.validar(logs, code);
+                const salida = logs.length > 0 ? `Salida: ${logs.join(' | ')}\n` : '';
+
+                feedbackEl.textContent = `${salida}${result.ok ? '✅ ' : '💡 '}${result.msg}`;
+                feedbackEl.className = result.ok
+                    ? 'flex-1 w-full p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-xs font-mono text-emerald-200 whitespace-pre-wrap'
+                    : 'flex-1 w-full p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs font-mono text-amber-200 whitespace-pre-wrap';
+
+                if (result.ok) showToast('¡Ejercicio superado!');
+            } catch (err) {
+                feedbackEl.textContent = `⚠️ Revisa las comillas o paréntesis: ${err.message}`;
+                feedbackEl.className = 'flex-1 w-full p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-xs font-mono text-red-200';
+            }
+        }
+
+        // Constructor de Prompts y Debugger
+        function buildPrompt() {
+            const tipo = document.getElementById('p-tipo').value;
+            const datos = document.getElementById('p-datos').value;
+            const objetivo = document.getElementById('p-objetivo').value.trim() || "[Describe aquí qué hará la aplicación]";
+            const checkboxes = document.querySelectorAll('#workshop-constructor input[type="checkbox"]:checked');
+            let comp = [];
+            checkboxes.forEach(cb => comp.push(cb.value));
+
+            const promptCompleto = `Por favor, diseña ${tipo}.\n\n` +
+                `**Objetivo de la App:** ${objetivo}.\n\n` +
+                `**Requisitos Técnicos:**\n` +
+                `* Almacenamiento y nube: ${datos}.\n` +
+                `* Diseño y experiencia móvil: ${comp.length > 0 ? comp.join(', ') : 'Tema oscuro en escala de grises y diseño limpio'}.\n` +
+                `* Archivos PWA: Rutas relativas puras (./), manifest.json con "orientation": "any" y sw.js con caché versionada.\n\n` +
+                `Entrega el código completo, limpio, seguro y listo para usar.`;
+
+            document.getElementById('prompt-result').textContent = promptCompleto;
+        }
+
+        function buildErrorPrompt() {
+            const err = document.getElementById('error-input').value.trim();
+            const ctx = document.getElementById('error-context').value.trim();
+            if (!err) {
+                document.getElementById('error-prompt-result').textContent = 'Pega un error a la izquierda para preparar la consulta...';
+                return;
+            }
+            document.getElementById('error-prompt-result').textContent =
+                `Tengo este error en mi aplicación:\n\n` +
+                `**Error:** \`${err}\`\n` +
+                (ctx ? `**Cuándo ocurre:** ${ctx}.\n` : '') +
+                `\nExplícame como profesor qué lo provoca y dame el código corregido usando IndexedDB y sin alert() nativos.`;
+        }
+
+        // ==========================================
+        // 10. CAPÍTULO 4: FLASHCARDS, CUADERNO Y JSON
+        // ==========================================
+        let currentCardIndex = 0;
+
+        function updateCard() {
+            document.getElementById('card-inner').classList.remove('rotate-y-180');
+            const item = LECCIONES[currentCardIndex];
+            document.getElementById('card-level').textContent = item.nivelNombre;
+            document.getElementById('card-question').textContent = `¿Para qué sirve ${item.titulo.split(':')[0]}?`;
+            document.getElementById('card-answer').textContent = `${item.resumen} ${item.reglaOro}`;
+            document.getElementById('card-counter').textContent = `${currentCardIndex + 1} / ${LECCIONES.length}`;
+        }
+
+        function flipCard() {
+            document.getElementById('card-inner').classList.toggle('rotate-y-180');
+        }
+
+        function nextCard() {
+            currentCardIndex = (currentCardIndex + 1) % LECCIONES.length;
+            updateCard();
+        }
+
+        function prevCard() {
+            currentCardIndex = (currentCardIndex - 1 + LECCIONES.length) % LECCIONES.length;
+            updateCard();
+        }
+
+        async function markCurrentCardStatus(status) {
+            const item = LECCIONES[currentCardIndex];
+            await setLessonStatus(item.id, status);
+            nextCard();
+        }
+
+        // Cuaderno de Proyectos y Prompts en IndexedDB
+        async function guardarProyecto() {
+            const nom = document.getElementById('proj-nombre').value.trim();
+            const ver = document.getElementById('proj-version').value.trim();
+            const not = document.getElementById('proj-notas').value.trim();
+            if (!nom) {
+                showToast('Escribe el nombre de la app', 'error');
+                return;
+            }
+
+            await idbAdd('proyectos', {
+                nom,
+                ver: ver || 'v1.0.0',
+                not: not || 'App PWA con IndexedDB',
+                fecha: new Date().toLocaleDateString('es-ES')
+            });
+
+            document.getElementById('proj-nombre').value = '';
+            document.getElementById('proj-version').value = '';
+            document.getElementById('proj-notas').value = '';
+            showToast('Apuntado en tu cuaderno');
+            await cargarProyectos();
+        }
+
+        async function cargarProyectos() {
+            const cont = document.getElementById('lista-proyectos');
+            const proys = await idbGetAll('proyectos');
+            cont.innerHTML = proys.length === 0
+                ? '<p class="text-xs text-gray-500">Aún no has apuntado ninguna app en tu cuaderno.</p>'
+                : '';
+
+            proys.forEach(p => {
+                const div = document.createElement('div');
+                div.className = 'p-3 bg-book-inset rounded-xl border border-book flex justify-between items-start gap-2';
+                div.innerHTML = `
+                    <div>
+                        <div class="font-bold text-white text-xs">${escapeHtml(p.nom)} <span class="text-amber-400 font-mono">${escapeHtml(p.ver)}</span></div>
+                        <div class="text-[11px] text-gray-400 mt-0.5">${escapeHtml(p.not)}</div>
+                    </div>
+                    <button class="text-xs text-red-400 hover:text-red-300 cursor-pointer px-1">✕</button>
+                `;
+                div.querySelector('button').addEventListener('click', async () => {
+                    await idbDelete('proyectos', p.id);
+                    showToast('App eliminada del cuaderno');
+                    await cargarProyectos();
+                });
+                cont.appendChild(div);
+            });
+        }
+
+        async function guardarPromptEnHistorial() {
+            const text = document.getElementById('prompt-result').textContent;
+            if (!text || text.includes('[Describe')) {
+                showToast('Describe primero qué hará tu app', 'error');
+                return;
+            }
+            await idbAdd('prompts', {
+                fecha: new Date().toLocaleDateString('es-ES'),
+                text
+            });
+            showToast('Petición guardada en tu cuaderno');
+            await cargarPromptsGuardados();
+        }
+
+        async function cargarPromptsGuardados() {
+            const cont = document.getElementById('lista-prompts-guardados');
+            const countEl = document.getElementById('prompts-count');
+            const list = await idbGetAll('prompts');
+            countEl.textContent = `${list.length}`;
+
+            cont.innerHTML = list.length === 0
+                ? '<p class="text-gray-500">No hay peticiones guardadas todavía.</p>'
+                : '';
+
+            list.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'p-3 bg-book-inset rounded-xl border border-book space-y-2';
+                div.innerHTML = `
+                    <div class="flex justify-between text-gray-400 font-mono text-[10px]">
+                        <span>${item.fecha}</span>
+                        <button class="del-btn text-red-400 hover:underline cursor-pointer">Borrar</button>
+                    </div>
+                    <div class="text-gray-300 font-mono whitespace-pre-wrap text-[11px] line-clamp-3">${escapeHtml(item.text)}</div>
+                    <button class="copy-btn text-amber-400 hover:underline text-[11px] cursor-pointer">📋 Copiar petición</button>
+                `;
+                div.querySelector('.del-btn').addEventListener('click', async () => {
+                    await idbDelete('prompts', item.id);
+                    showToast('Petición eliminada');
+                    await cargarPromptsGuardados();
+                });
+                div.querySelector('.copy-btn').addEventListener('click', () => copyRawText(item.text));
+                cont.appendChild(div);
+            });
+        }
+
+        // Exportar e Importar Copia de Seguridad JSON
+        async function exportarRespaldoJSON() {
+            const backup = {
+                app: 'DevDiccio',
+                version: 'v2.0.0',
+                fecha: new Date().toISOString(),
+                progreso: lessonStatusMap,
+                proyectos: await idbGetAll('proyectos'),
+                prompts: await idbGetAll('prompts')
+            };
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `devdiccio-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            showToast('Copia de seguridad JSON descargada');
+        }
+
+        function importarRespaldoJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.progreso) {
+                        lessonStatusMap = data.progreso;
+                        await idbPut('config', { key: 'student_progress_v200', value: lessonStatusMap });
+                    }
+                    if (Array.isArray(data.proyectos)) {
+                        for (const p of data.proyectos) {
+                            const { id, ...cleanP } = p;
+                            await idbAdd('proyectos', cleanP);
+                        }
+                    }
+                    if (Array.isArray(data.prompts)) {
+                        for (const pr of data.prompts) {
+                            const { id, ...cleanPr } = pr;
+                            await idbAdd('prompts', cleanPr);
+                        }
+                    }
+                    updateGlobalProgressBadge();
+                    renderChapter1();
+                    await cargarProyectos();
+                    await cargarPromptsGuardados();
+                    showToast('Copia restaurada correctamente');
+                } catch (err) {
+                    showToast('El archivo JSON no es válido', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // ==========================================
+        // 11. NAVEGACIÓN PRINCIPAL E INICIALIZACIÓN
+        // ==========================================
+        function switchChapter(capId) {
+            ['cap1', 'cap2', 'cap3', 'cap4'].forEach(c => {
+                document.getElementById(`chapter-${c}`).classList.add('hidden');
+                document.getElementById(`btn-${c}`).className = 'whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-gray-400 hover:text-white cursor-pointer';
+            });
+            document.getElementById(`chapter-${capId}`).classList.remove('hidden');
+            document.getElementById(`btn-${capId}`).className = 'whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition bg-amber-600 text-white cursor-pointer';
+        }
+
+        function copyPrompt() {
+            copyRawText(document.getElementById('prompt-result').textContent);
+        }
+
+        function copyRawText(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Copiado al portapapeles');
+            }).catch(() => {
+                showToast('No se pudo copiar automáticamente', 'error');
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            await initDB();
+            await requestPersistentStorage();
+            await loadStudentProgress();
+
+            const tut = await idbGet('config', 'tutorial_visto_v200');
+            if (!tut || !tut.value) {
+                openTutorialModal();
+            }
+
+            renderGlossary(LECCIONES);
+            renderExercisesList();
+            buildPrompt();
+            updateCard();
+            await cargarProyectos();
+            await cargarPromptsGuardados();
+        });
+    </script>
+</body>
+</html>
