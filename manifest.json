@@ -1,0 +1,19 @@
+{
+  "name": "DevDiccio & Prompt Builder",
+  "short_name": "DevDiccio",
+  "description": "Manual interactivo de arquitectura PWA, Firebase y APIs.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#121214",
+  "theme_color": "#121214",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
